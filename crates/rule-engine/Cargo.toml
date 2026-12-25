@@ -1,0 +1,11 @@
+[package]
+name = "vericode-rule-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+vericode-core.workspace = true

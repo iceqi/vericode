@@ -1,0 +1,92 @@
+use regex::{Regex, RegexBuilder};
+use vericode_core::{CodeType, VericodeError, VericodeResult};
+
+pub const MAX_INPUT_CHARS: usize = 32_768;
+pub const MAX_PATTERN_LEN: usize = 512;
+pub const REGEX_SIZE_LIMIT: usize = 1 << 20;
+
+/// Truncates untrusted email text to a safe character budget before regex execution.
+pub fn truncate_safe_input(text: &str) -> &str {
+    if text.len() <= MAX_INPUT_CHARS {
+        return text;
+    }
+    let mut end = MAX_INPUT_CHARS;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+/// Compiles a regex using Rust's linear-time NFA/DFA engine with strict size bounds
+/// to prevent memory exhaustion or catastrophic backtracking.
+pub fn compile_safe_regex(pattern: &str) -> VericodeResult<Regex> {
+    let trimmed = pattern.trim();
+    if trimmed.is_empty() {
+        return Err(VericodeError::Rule(
+            "Regular expression pattern must not be empty".to_string(),
+        ));
+    }
+    if trimmed.len() > MAX_PATTERN_LEN {
+        return Err(VericodeError::Rule(format!(
+            "Regular expression exceeds maximum length of {MAX_PATTERN_LEN} characters"
+        )));
+    }
+    RegexBuilder::new(trimmed)
+        .size_limit(REGEX_SIZE_LIMIT)
+        .dfa_size_limit(REGEX_SIZE_LIMIT)
+        .build()
+        .map_err(|err| VericodeError::Rule(format!("Invalid regular expression: {err}")))
+}
+
+/// Rejects overly broad extraction patterns that would cause false positives across arbitrary emails.
+pub fn validate_extract_pattern(pattern: &str) -> VericodeResult<Regex> {
+    let trimmed = pattern.trim();
+    const FORBIDDEN_BROAD_PATTERNS: &[&str] = &[
+        r"(\d+)",
+        r"(.+)",
+        r"(.*)",
+        r"(\w+)",
+        r"([0-9]+)",
+        r"([A-Za-z0-9]+)",
+        r"\d+",
+        r".+",
+    ];
+    if FORBIDDEN_BROAD_PATTERNS.contains(&trimmed) {
+        return Err(VericodeError::Rule(
+            "Extraction regex is too broad and lacks context or length bounds".to_string(),
+        ));
+    }
+    compile_safe_regex(trimmed)
+}
+
+/// Validates whether an extracted token looks like a legitimate verification code.
+pub fn is_plausible_code(code: &str, code_type: CodeType, expected_len: Option<u8>) -> bool {
+    let len = code.len();
+    if !(4..=8).contains(&len) {
+        return false;
+    }
+    if let Some(expected) = expected_len {
+        if len != usize::from(expected) {
+            return false;
+        }
+    }
+
+    match code_type {
+        CodeType::Numeric => code.bytes().all(|b| b.is_ascii_digit()),
+        CodeType::Alphanumeric => {
+            if !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                return false;
+            }
+            let has_digit = code.bytes().any(|b| b.is_ascii_digit());
+            has_digit
+        }
+    }
+}
+
+/// Checks whether a candidate code looks like a calendar year (e.g. 2025, 2026).
+pub fn is_calendar_year(code: &str) -> bool {
+    if code.len() != 4 || !code.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    matches!(code.parse::<u16>(), Ok(1990..=2099))
+}

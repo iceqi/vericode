@@ -1,0 +1,285 @@
+name: Release Build (macOS / Windows / Linux / Android)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 1.0.0; defaults to tauri.conf.json version)"
+        required: false
+        type: string
+      publish_release:
+        description: "Create or update a GitHub Release with all built packages"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Resolve Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute version and release flags
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            SHOULD_PUBLISH="true"
+          else
+            DEFAULT_VER="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
+            RAW_VER="${{ inputs.version }}"
+            VERSION="${RAW_VER:-$DEFAULT_VER}"
+            VERSION="${VERSION#v}"
+            TAG="v${VERSION}"
+            SHOULD_PUBLISH="${{ inputs.publish_release }}"
+          fi
+
+          # Derive monotonic integer Android versionCode from semver (major*10000 + minor*100 + patch)
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
+          MAJOR="${MAJOR:-1}"
+          MINOR="${MINOR:-0}"
+          PATCH="${PATCH:-0}"
+          VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "should_publish=${SHOULD_PUBLISH}" >> "$GITHUB_OUTPUT"
+
+  build-desktop:
+    name: Desktop (${{ matrix.label }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Apple Silicon (arm64)
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            artifact: desktop-macos-arm64
+          - label: macOS Intel (x64)
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            artifact: desktop-macos-x64
+          - label: Windows (x64)
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: desktop-windows-x64
+          - label: Linux (x64)
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: desktop-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri bundle dependencies
+        if: matrix.runner == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libgtk-3-dev \
+            libxdo-dev \
+            libssl-dev \
+            libdbus-1-dev \
+            rpm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Sync desktop bundle version
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "apps/desktop/src-tauri/tauri.conf.json";
+            const conf = JSON.parse(fs.readFileSync(path, "utf8"));
+            conf.version = process.env.RELEASE_VERSION;
+            fs.writeFileSync(path, JSON.stringify(conf, null, 2) + "\n");
+          '
+
+      - name: Install frontend dependencies and run tests
+        working-directory: apps/desktop
+        run: npm ci && npm test
+
+      - name: Build Tauri bundles (${{ matrix.target }})
+        working-directory: apps/desktop
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: npx tauri build --target ${{ matrix.target }}
+
+      - name: Collect desktop installers
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p release-out
+          BUNDLE_DIR="target/${TARGET}/release/bundle"
+          shopt -s nullglob
+          for f in \
+            "${BUNDLE_DIR}"/dmg/*.dmg \
+            "${BUNDLE_DIR}"/msi/*.msi \
+            "${BUNDLE_DIR}"/nsis/*.exe \
+            "${BUNDLE_DIR}"/deb/*.deb \
+            "${BUNDLE_DIR}"/rpm/*.rpm \
+            "${BUNDLE_DIR}"/appimage/*.AppImage; do
+            cp -v "$f" release-out/
+          done
+          ls -lh release-out/
+          test "$(ls -1 release-out/ | wc -l)" -gt 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release-out/*
+          if-no-files-found: error
+
+  build-android:
+    name: Android APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Decode optional Android release keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "${ANDROID_KEYSTORE_BASE64}" ]]; then
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
+            echo "ANDROID_KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test and assemble Android APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          gradle -p apps/android testDebugUnitTest assembleRelease \
+            -PvericodeVersionName=${{ needs.prepare.outputs.version }} \
+            -PvericodeVersionCode=${{ needs.prepare.outputs.version_code }} \
+            --no-daemon
+
+      - name: Stage Android APK
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p release-out
+          cp -v apps/android/app/build/outputs/apk/release/app-release.apk \
+            "release-out/Vericode_${VERSION}_android.apk"
+          ls -lh release-out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release-out/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Multi-Platform Release
+    needs: [prepare, build-desktop, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Archive combined workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vericode-${{ needs.prepare.outputs.version }}-all-platforms
+          path: release-assets/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: needs.prepare.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## Vericode (验码) v__VERSION__
+
+          本地优先的跨设备验证码助手 — 全平台安装包（由 GitHub Actions 自动构建）。
+
+          ### 安装包说明
+
+          | 平台 | 文件 | 说明 |
+          |---|---|---|
+          | macOS (Apple Silicon) | `*_aarch64.dmg` | M1 / M2 / M3 / M4 Mac |
+          | macOS (Intel) | `*_x64.dmg` | Intel x86_64 Mac |
+          | Windows (x64) | `*-setup.exe` / `*.msi` | Windows 10 / 11 |
+          | Linux (x64) | `*.deb` / `*.rpm` / `*.AppImage` | Ubuntu / Debian / Fedora / 通用 Linux |
+          | Android | `Vericode___VERSION___android.apk` | Android 8.0+ 短信转发客户端 |
+          | 校验文件 | `SHA256SUMS.txt` | 所有安装包的 SHA-256 校验值 |
+          EOF
+          sed -i "s/__VERSION__/${VERSION}/g" release-notes.md
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+            gh release edit "${TAG}" --title "Vericode ${TAG}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "Vericode ${TAG}" \
+              --notes-file release-notes.md
+          fi

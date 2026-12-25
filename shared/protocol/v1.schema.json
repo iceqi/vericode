@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vericode.local/protocol/v1.schema.json",
+  "title": "Vericode LAN WebSocket Message Envelope v1",
+  "type": "object",
+  "required": ["version", "message_id", "type", "timestamp", "payload"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "message_id": { "type": "string", "minLength": 4, "maxLength": 128 },
+    "device_id": { "type": ["string", "null"] },
+    "token": { "type": ["string", "null"] },
+    "type": {
+      "type": "string",
+      "enum": [
+        "pair.request",
+        "pair.response",
+        "otp.received",
+        "ack",
+        "error",
+        "ping",
+        "pong"
+      ]
+    },
+    "timestamp": { "type": "integer" },
+    "expires_at": { "type": ["integer", "null"] },
+    "payload": { "type": "object" }
+  }
+}

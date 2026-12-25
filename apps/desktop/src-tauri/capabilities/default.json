@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for Vericode main window and Notch OTP HUD",
+  "windows": ["main", "notch-hud"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "core:window:allow-unminimize",
+    "notification:default",
+    "clipboard-manager:default",
+    "clipboard-manager:allow-write-text",
+    "autostart:default"
+  ]
+}

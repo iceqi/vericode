@@ -1,0 +1,36 @@
+[package]
+name = "vericode-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Vericode desktop host built with Rust and Tauri 2"
+
+[lib]
+name = "vericode_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tauri-plugin-autostart.workspace = true
+tauri-plugin-clipboard-manager.workspace = true
+tauri-plugin-notification.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+vericode-ai-engine.workspace = true
+vericode-core.workspace = true
+vericode-device-manager.workspace = true
+vericode-email-engine.workspace = true
+vericode-network-engine.workspace = true
+vericode-rule-engine.workspace = true
+vericode-storage.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,769 @@
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.vc-shell {
+  height: 100vh;
+  background-color: var(--z-color-bg-layout);
+}
+
+.vc-sider {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 14px 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--z-layout-sider-bg);
+  background-image: var(--z-layout-sider-bg-image);
+  box-shadow: var(--z-layout-sider-shadow);
+  border-top-right-radius: var(--z-layout-sider-border-radius);
+  border-bottom-right-radius: var(--z-layout-sider-border-radius);
+  transition: width 220ms ease;
+}
+
+.vc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 16px 20px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.vc-brand--collapsed {
+  justify-content: center;
+  padding: 4px 0 16px;
+}
+
+.vc-brand-logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: block;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.vc-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vc-brand-name {
+  font-size: var(--z-font-size-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--z-color-text-heading);
+  white-space: nowrap;
+}
+
+.vc-brand-meta {
+  font-size: var(--z-font-size-xs);
+  color: var(--z-color-text-tertiary);
+  white-space: nowrap;
+}
+
+.vc-sider-nav {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.vc-sider-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 20px 0;
+}
+
+.vc-sider-footer--collapsed {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 0;
+}
+
+.vc-main {
+  padding: 20px 24px;
+  min-width: 0;
+  overflow: auto;
+}
+
+.vc-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.vc-module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vc-module-name {
+  font-weight: 500;
+  color: var(--z-color-text-heading);
+}
+
+.vc-module-detail {
+  font-size: var(--z-font-size-xs);
+  color: var(--z-color-text-tertiary);
+}
+
+.vc-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vc-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.vc-setting-label {
+  font-weight: 500;
+  color: var(--z-color-text-heading);
+}
+
+.vc-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .vc-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vc-preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--z-border-radius);
+  background-color: var(--z-option-card-bg);
+  color: var(--z-color-text);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.vc-preset-btn:hover {
+  background-color: var(--z-option-card-hover-bg);
+}
+
+.vc-preset-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--z-control-outline);
+}
+
+.vc-preset-btn.is-selected {
+  background-color: var(--z-option-card-selected-bg);
+  color: var(--z-color-primary-on-container);
+  box-shadow: var(--z-segmented-selected-shadow);
+}
+
+.vc-preset-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.vc-preset-name {
+  font-size: var(--z-font-size-sm);
+  font-weight: 500;
+}
+
+.vc-custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vc-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--z-font-size-xs);
+  color: var(--z-color-text-secondary);
+}
+
+.vc-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.vc-cell-stack > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vc-source-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vc-source-cell__icon {
+  flex-shrink: 0;
+  color: var(--z-color-text-secondary);
+}
+
+.vc-source-cell__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vc-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
+}
+
+.vc-form-alert {
+  margin-bottom: 12px;
+}
+
+.vc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .vc-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+.vc-kpi-label {
+  font-size: var(--z-font-size-xs);
+  color: var(--z-color-text-tertiary);
+  margin-bottom: 4px;
+}
+
+.vc-kpi-value {
+  font-size: var(--z-font-size-xl);
+  font-weight: 600;
+  color: var(--z-color-text-heading);
+}
+
+.vc-tag-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vc-version-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--z-border-radius);
+  background-color: var(--z-color-fill-quaternary);
+}
+
+.vc-pair-code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border-radius: var(--z-border-radius);
+  background-color: var(--z-color-fill-quaternary);
+}
+
+.vc-break-all {
+  word-break: break-all;
+}
+
+.vc-otp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vc-otp-hero__main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vc-otp-hero__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--z-color-primary-text);
+}
+
+.vc-otp-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vc-otp-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vc-otp-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--z-font-size-sm);
+  color: var(--z-color-text-secondary);
+}
+
+.vc-otp-hero__progress {
+  margin-top: 12px;
+}
+
+.vc-otp-table-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--z-font-size-lg);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--z-color-primary-text);
+}
+
+/* Frameless transparent macOS Notch OTP HUD */
+html.vc-notch-mode,
+body.vc-notch-mode,
+body.vc-notch-mode #app {
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+}
+
+.vc-notch-stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: transparent;
+}
+
+.vc-notch-capsule {
+  position: relative;
+  width: 376px;
+  padding: 4px 14px 10px;
+  box-sizing: border-box;
+  border-radius: 0 0 22px 22px;
+  background-color: var(--z-brand-mark-bg);
+  color: var(--z-brand-mark-color);
+  box-shadow: var(--z-modal-shadow);
+  overflow: hidden;
+  animation: vc-notch-drop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vc-notch-ears {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.vc-notch-ear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.82;
+  flex-shrink: 0;
+}
+
+.vc-notch-address {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.92;
+  cursor: pointer;
+}
+
+.vc-notch-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vc-notch-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 112px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vc-notch-source {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vc-notch-sender {
+  font-size: 10px;
+  opacity: 0.68;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vc-notch-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.vc-notch-code {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vc-notch-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.vc-notch-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--z-button-primary-bg);
+  color: var(--z-button-primary-color);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.vc-notch-copy-btn:hover {
+  opacity: 0.92;
+}
+
+.vc-notch-copy-btn.is-copied {
+  background-color: var(--z-color-success);
+  color: var(--z-color-text-light-solid);
+}
+
+.vc-notch-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.78;
+}
+
+.vc-notch-close-btn:hover {
+  opacity: 1;
+}
+
+.vc-notch-progress-track {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  background-color: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vc-notch-progress-fill {
+  height: 100%;
+  background-color: var(--z-color-primary);
+  transition: width 900ms linear;
+}
+
+@keyframes vc-notch-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vc-popup-stage {
+  width: 100vw;
+  height: 100vh;
+  padding: 8px;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  background: transparent;
+  user-select: none;
+}
+
+.vc-popup-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background-color: var(--z-color-bg-elevated);
+  color: var(--z-color-text);
+  box-shadow: var(--z-box-shadow-secondary);
+  overflow: hidden;
+  animation: vc-popup-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vc-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vc-popup-source-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.vc-popup-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--z-color-primary-bg);
+  color: var(--z-color-primary);
+  font-size: 11px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.vc-popup-source {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--z-color-text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vc-popup-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vc-popup-timer {
+  font-size: 12px;
+  color: var(--z-color-text-secondary);
+}
+
+.vc-popup-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--z-color-fill-tertiary);
+  color: var(--z-color-text-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.vc-popup-close-btn:hover {
+  background-color: var(--z-color-fill-secondary);
+  color: var(--z-color-text-heading);
+}
+
+.vc-popup-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vc-popup-code-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vc-popup-code {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  color: var(--z-color-text-heading);
+}
+
+.vc-popup-sender {
+  font-size: 11px;
+  color: var(--z-color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vc-popup-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--z-button-primary-bg);
+  color: var(--z-button-primary-color);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.vc-popup-copy-btn:hover {
+  opacity: 0.92;
+}
+
+.vc-popup-copy-btn.is-copied {
+  background-color: var(--z-color-success);
+  color: var(--z-color-text-light-solid);
+}
+
+.vc-popup-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: var(--z-color-fill-quaternary);
+}
+
+.vc-popup-progress-fill {
+  height: 100%;
+  background-color: var(--z-color-primary);
+  transition: width 900ms linear;
+}
+
+@keyframes vc-popup-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-sider,
+  .vc-preset-btn,
+  .vc-notch-capsule,
+  .vc-notch-copy-btn,
+  .vc-notch-progress-fill,
+  .vc-popup-card,
+  .vc-popup-copy-btn,
+  .vc-popup-progress-fill {
+    animation: none;
+    transition: none;
+  }
+}

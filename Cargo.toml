@@ -1,0 +1,58 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/email-engine",
+    "crates/rule-engine",
+    "crates/ai-engine",
+    "crates/network-engine",
+    "crates/device-manager",
+    "crates/storage",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+async-imap = { version = "0.11", default-features = false, features = ["runtime-tokio"] }
+chrono = { version = "0.4", features = ["serde"] }
+futures-util = "0.3"
+getrandom = "0.2"
+hex = "0.4"
+if-addrs = "0.13"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+mail-parser = { version = "0.11", features = ["full_encoding"] }
+mdns-sd = "0.13"
+rcgen = "0.13"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rustls-pki-types = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "chrono", "macros"] }
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-autostart = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-notification = "2"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+tokio-tungstenite = "0.26"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+webpki-roots = "1"
+
+vericode-ai-engine = { path = "crates/ai-engine" }
+vericode-core = { path = "crates/core" }
+vericode-device-manager = { path = "crates/device-manager" }
+vericode-email-engine = { path = "crates/email-engine" }
+vericode-network-engine = { path = "crates/network-engine" }
+vericode-rule-engine = { path = "crates/rule-engine" }
+vericode-storage = { path = "crates/storage" }
