@@ -1,7 +1,7 @@
 use crate::heuristic::{extract_validity_minutes, find_interference_spans, overlaps_any};
 use crate::safety::{
-    compile_safe_regex, is_calendar_year, is_plausible_code, truncate_safe_input,
-    validate_extract_pattern,
+    compile_safe_regex_case_insensitive, is_calendar_year, is_plausible_code, matches_sender,
+    truncate_safe_input, validate_extract_pattern,
 };
 use std::collections::BTreeSet;
 use vericode_core::{LocalParsingRule, NormalizedEmail, RuleVerificationReport};
@@ -68,10 +68,9 @@ pub fn verify_rule_against_email(
     // Validate sender & subject match regexes against the sample email.
     if let Some(sender_pat) = rule.match_cond.sender_pattern.as_deref() {
         if !sender_pat.trim().is_empty() {
-            match compile_safe_regex(sender_pat) {
+            match compile_safe_regex_case_insensitive(sender_pat) {
                 Ok(re) => {
-                    let haystack = format!("{} {}", email.sender_address, email.sender_display);
-                    if !re.is_match(truncate_safe_input(&haystack)) {
+                    if !matches_sender(&re, email) {
                         blocking_failure = true;
                         issues.push("Sender pattern did not match current email".to_string());
                     }
@@ -86,9 +85,9 @@ pub fn verify_rule_against_email(
 
     if let Some(subject_pat) = rule.match_cond.subject_pattern.as_deref() {
         if !subject_pat.trim().is_empty() {
-            match compile_safe_regex(subject_pat) {
+            match compile_safe_regex_case_insensitive(subject_pat) {
                 Ok(re) => {
-                    if !re.is_match(truncate_safe_input(&email.subject)) {
+                    if !re.is_match(truncate_safe_input(email.subject.trim())) {
                         blocking_failure = true;
                         issues.push("Subject pattern did not match current email".to_string());
                     }

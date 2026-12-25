@@ -33,6 +33,7 @@ OUTPUT JSON SCHEMA (strict):
 
 CONSTRAINTS:
 - Use standard RE2 / Rust regex syntax (no lookahead/lookbehind or backreferences).
+- Keep match.sender_pattern derived directly from the <sender> value (e.g. escaped email or domain like "security@example\\.com" or "@example\\.com") so it is guaranteed to match the current email.
 - The extract.pattern MUST anchor on surrounding context words and MUST NOT be generic like (\d+) or (.+).
 - Avoid matching phone numbers, order numbers, amounts, dates, or years.
 - If the email does NOT contain a verification code, return {"no_otp": true}."#;

@@ -1,5 +1,5 @@
 use regex::{Regex, RegexBuilder};
-use vericode_core::{CodeType, VericodeError, VericodeResult};
+use vericode_core::{CodeType, NormalizedEmail, VericodeError, VericodeResult};
 
 pub const MAX_INPUT_CHARS: usize = 32_768;
 pub const MAX_PATTERN_LEN: usize = 512;
@@ -20,6 +20,15 @@ pub fn truncate_safe_input(text: &str) -> &str {
 /// Compiles a regex using Rust's linear-time NFA/DFA engine with strict size bounds
 /// to prevent memory exhaustion or catastrophic backtracking.
 pub fn compile_safe_regex(pattern: &str) -> VericodeResult<Regex> {
+    compile_safe_regex_with_case(pattern, false)
+}
+
+/// Compiles a case-insensitive regex for sender and subject scope matching.
+pub fn compile_safe_regex_case_insensitive(pattern: &str) -> VericodeResult<Regex> {
+    compile_safe_regex_with_case(pattern, true)
+}
+
+fn compile_safe_regex_with_case(pattern: &str, case_insensitive: bool) -> VericodeResult<Regex> {
     let trimmed = pattern.trim();
     if trimmed.is_empty() {
         return Err(VericodeError::Rule(
@@ -32,10 +41,38 @@ pub fn compile_safe_regex(pattern: &str) -> VericodeResult<Regex> {
         )));
     }
     RegexBuilder::new(trimmed)
+        .case_insensitive(case_insensitive)
         .size_limit(REGEX_SIZE_LIMIT)
         .dfa_size_limit(REGEX_SIZE_LIMIT)
         .build()
         .map_err(|err| VericodeError::Rule(format!("Invalid regular expression: {err}")))
+}
+
+/// Matches a sender pattern against the trimmed sender address, trimmed display name,
+/// or combined sender string so anchored patterns like `^security@example\.com$` work reliably.
+pub fn matches_sender(re: &Regex, email: &NormalizedEmail) -> bool {
+    let addr = email.sender_address.trim();
+    if !addr.is_empty() && re.is_match(truncate_safe_input(addr)) {
+        return true;
+    }
+
+    let display = email.sender_display.trim();
+    if !display.is_empty() && re.is_match(truncate_safe_input(display)) {
+        return true;
+    }
+
+    if !addr.is_empty() && !display.is_empty() {
+        let combined = format!("{display} <{addr}>");
+        if re.is_match(truncate_safe_input(&combined)) {
+            return true;
+        }
+        let legacy_combined = format!("{addr} {display}");
+        if re.is_match(truncate_safe_input(&legacy_combined)) {
+            return true;
+        }
+    }
+
+    false
 }
 
 /// Rejects overly broad extraction patterns that would cause false positives across arbitrary emails.

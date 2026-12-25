@@ -4,7 +4,10 @@ pub mod verify;
 
 pub use heuristic::{extract_heuristic_otp, extract_validity_minutes, has_otp_signal};
 pub use verify::verify_rule_against_email;
-use safety::{compile_safe_regex, is_plausible_code, truncate_safe_input, validate_extract_pattern};
+use safety::{
+    compile_safe_regex_case_insensitive, is_plausible_code, matches_sender, truncate_safe_input,
+    validate_extract_pattern,
+};
 use serde::{Deserialize, Serialize};
 use vericode_core::{LocalParsingRule, ModuleHealth, ModuleState, NormalizedEmail, VericodeResult};
 
@@ -50,9 +53,8 @@ pub fn evaluate_rule(
 ) -> VericodeResult<Option<RuleExtractionResult>> {
     if let Some(sender_pat) = rule.match_cond.sender_pattern.as_deref() {
         if !sender_pat.trim().is_empty() {
-            let re = compile_safe_regex(sender_pat)?;
-            let sender_haystack = format!("{} {}", email.sender_address, email.sender_display);
-            if !re.is_match(truncate_safe_input(&sender_haystack)) {
+            let re = compile_safe_regex_case_insensitive(sender_pat)?;
+            if !matches_sender(&re, email) {
                 return Ok(None);
             }
         }
@@ -60,8 +62,8 @@ pub fn evaluate_rule(
 
     if let Some(subject_pat) = rule.match_cond.subject_pattern.as_deref() {
         if !subject_pat.trim().is_empty() {
-            let re = compile_safe_regex(subject_pat)?;
-            if !re.is_match(truncate_safe_input(&email.subject)) {
+            let re = compile_safe_regex_case_insensitive(subject_pat)?;
+            if !re.is_match(truncate_safe_input(email.subject.trim())) {
                 return Ok(None);
             }
         }
@@ -458,5 +460,45 @@ mod tests {
                 "false positive extracted for {sender}"
             );
         }
+    }
+
+    #[test]
+    fn anchored_and_case_insensitive_sender_patterns_match_cleanly() {
+        let mut email = sample_email(
+            "Security@Example.COM",
+            "登录验证码",
+            "尊敬的用户，您本次验证码为：583921，5分钟内有效。",
+        );
+        email.sender_display = "Example Security".to_string();
+
+        let rule = LocalParsingRule {
+            id: "r-anchored".to_string(),
+            rule_name: "example_anchored_sender".to_string(),
+            version: 1,
+            match_cond: vericode_core::RuleMatchCondition {
+                sender_pattern: Some(r"^security@example\.com$".to_string()),
+                subject_pattern: Some("^登录验证码$".to_string()),
+                body_anchors: vec!["验证码为".to_string()],
+            },
+            extract: vericode_core::RuleExtractConfig {
+                pattern: r"验证码为[:：]?\s*(\d{6})".to_string(),
+                capture_group: 1,
+                code_type: vericode_core::CodeType::Numeric,
+                code_length: Some(6),
+            },
+            expires_minutes: Some(5),
+            confidence: 0.96,
+            enabled: true,
+        };
+
+        let report = verify_rule_against_email(&rule, &email, Some("583921"), 10);
+        assert!(report.passed, "unexpected issues: {:?}", report.issues);
+        assert!(report.auto_enable_eligible);
+        assert_eq!(report.extracted_code.as_deref(), Some("583921"));
+
+        let extracted = evaluate_rule(&rule, &email, 10)
+            .expect("rule evaluation should succeed")
+            .expect("anchored sender rule should match at runtime");
+        assert_eq!(extracted.code, "583921");
     }
 }
