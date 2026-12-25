@@ -8,11 +8,12 @@
 
 ## 近期迭代更新（UI 精修与 GitHub Actions 全平台发布）
 
-- **桌面端 UI 与排版精修**：统一改用组件库原生栅格与控件（`ZRow`/`ZCol`/`ZSpace`/`ZSwitch`）、修正侧栏收起宽度（`88px`）与真实应用 Logo 展示、修复带标题 `ZCard` 误设 `padding="none"` 导致的贴边问题、修正品牌配色中文名称读取与 4 等分布局、移除首页调试卡片并精简文案。
+- **桌面端 UI 与排版精修**：统一改用组件库原生栅格与控件（`ZRow`/`ZCol`/`ZSpace`/`ZSwitch`）、修正侧栏收起宽度（`88px`）与真实应用 Logo 展示、修复带标题 `ZCard` 误设 `padding="none"` 导致的贴边问题、修正品牌配色中文名称读取与 4 等分布局、移除首页调试卡片、在无刘海平台完全隐藏刘海设置项并精简跨平台文案。
+- **规则引擎与 AI 自学习增强**：修复发件人正则含 `^...$` 锚点或大小写差异导致的误拒（`matches_sender` + 大小写不敏感匹配）；验证码长度范围放宽至 `4..=12` 位且允许 `null`/`0` 不固定长度，全面支持纯数字、大小写混合字母数字与连字符分组验证码（如 `a7k9m2`、`AB12-CD34`、`9F4A7K2B8C`），并引导 AI 优先生成灵活上下文规则。
 - **GitHub Actions CI & 全平台发布**：
   - 仓库地址：`https://github.com/iceqi/vericode.git`
-  - 新增 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)（前端测试构建 + Rust Workspace 测试 + Android 单元测试与 APK 构建）。
-  - 新增 [.github/workflows/release.yml](../../.github/workflows/release.yml)（并行构建 macOS arm64/x64 `.dmg`、Windows x64 `.msi`/`-setup.exe`、Linux x64 `.deb`/`.rpm`/`.AppImage`、Android `.apk` 及 `SHA256SUMS.txt`，并自动发布到 GitHub Releases）。
+  - 新增 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)（前端测试构建 + Rust 全 workspace 测试 + Android 单元测试与 APK 构建）。
+  - 新增 [.github/workflows/release.yml](../../.github/workflows/release.yml)（单 macOS Runner 并行产物合并构建 `arm64 + x64` `.dmg`，与 Windows x64 `.msi`/`-setup.exe`、Linux x64 `.deb`/`.rpm`/`.AppImage`、Android `.apk` 及 `SHA256SUMS.txt` 一并自动发布到 GitHub Releases）。
 
 ## V1.0 全阶段累计完成项（P1–P8）
 

@@ -96,27 +96,37 @@ pub fn validate_extract_pattern(pattern: &str) -> VericodeResult<Regex> {
     compile_safe_regex(trimmed)
 }
 
+pub const MIN_CODE_LEN: usize = 4;
+pub const MAX_CODE_LEN: usize = 12;
+
 /// Validates whether an extracted token looks like a legitimate verification code.
+/// Supports pure digits, mixed alphanumeric (upper/lower), and grouped hyphenated codes (e.g. `123-456`, `AB12-CD34`)
+/// with variable length from 4 to 12 characters.
 pub fn is_plausible_code(code: &str, code_type: CodeType, expected_len: Option<u8>) -> bool {
-    let len = code.len();
-    if !(4..=8).contains(&len) {
+    if code.is_empty()
+        || code.starts_with('-')
+        || code.ends_with('-')
+        || code.contains("--")
+    {
+        return false;
+    }
+
+    let compact_len = code.bytes().filter(|&b| b != b'-').count();
+    if !(MIN_CODE_LEN..=MAX_CODE_LEN).contains(&compact_len) {
         return false;
     }
     if let Some(expected) = expected_len {
-        if len != usize::from(expected) {
+        let exp = usize::from(expected);
+        if code.len() != exp && compact_len != exp {
             return false;
         }
     }
 
     match code_type {
-        CodeType::Numeric => code.bytes().all(|b| b.is_ascii_digit()),
-        CodeType::Alphanumeric => {
-            if !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
-                return false;
-            }
-            let has_digit = code.bytes().any(|b| b.is_ascii_digit());
-            has_digit
-        }
+        CodeType::Numeric => code.bytes().all(|b| b.is_ascii_digit() || b == b'-'),
+        CodeType::Alphanumeric => code
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-'),
     }
 }
 

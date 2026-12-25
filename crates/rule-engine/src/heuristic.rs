@@ -112,8 +112,10 @@ fn interference_regexes() -> &'static [Regex] {
 fn candidate_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?:^|[^A-Za-z0-9])([A-Za-z0-9]{4,8})(?:$|[^A-Za-z0-9])")
-            .expect("valid candidate regex")
+        Regex::new(
+            r"(?:^|[^A-Za-z0-9-])([A-Za-z0-9]{3,4}-[A-Za-z0-9]{3,4}|[A-Za-z0-9]{4,12})(?:$|[^A-Za-z0-9-])",
+        )
+        .expect("valid candidate regex")
     })
 }
 
@@ -232,18 +234,6 @@ pub fn extract_heuristic_otp(
             continue;
         }
 
-        // For mixed alphanumeric candidates, require uppercase or clear code shape
-        // to avoid matching random lowercase tokens like "v2beta" or "utf8".
-        if is_alnum {
-            let has_letter = code.bytes().any(|b| b.is_ascii_alphabetic());
-            let all_uppercase_or_digit = code
-                .bytes()
-                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
-            if !has_letter || !all_uppercase_or_digit {
-                continue;
-            }
-        }
-
         let (before, after) = slice_context(safe_text, span.start, span.end, 120);
         let before_near = {
             let mut s = span.start.saturating_sub(48);
@@ -265,6 +255,28 @@ pub fn extract_heuristic_otp(
             continue;
         }
 
+        // For non-numeric candidates:
+        // - Right after a direct OTP anchor (e.g. "验证码：a7k9m2" / "Code: X9kP2m"), accept
+        //   mixed-case alphanumeric (letter+digit) or all-uppercase codes (e.g. "ABCD-EFGH").
+        // - Without a direct anchor, require uppercase + digit to avoid matching normal English words.
+        if is_alnum {
+            let has_letter = code.bytes().any(|b| b.is_ascii_alphabetic());
+            let has_digit = code.bytes().any(|b| b.is_ascii_digit());
+            let all_upper_or_digit_or_hyphen = code
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-');
+
+            let valid_alnum = if direct_anchor {
+                (has_letter && has_digit) || all_upper_or_digit_or_hyphen
+            } else {
+                has_letter && has_digit && all_upper_or_digit_or_hyphen
+            };
+
+            if !valid_alnum {
+                continue;
+            }
+        }
+
         let mut score: i32 = 0;
 
         if direct_anchor {
@@ -277,18 +289,21 @@ pub fn extract_heuristic_otp(
             score += 20;
         }
 
+        let compact_len = code.bytes().filter(|&b| b != b'-').count();
         if is_numeric {
-            score += match code.len() {
+            score += match compact_len {
                 6 => 18,
                 4 | 5 => 10,
                 7 | 8 => 8,
+                9..=12 => 4,
                 _ => 0,
             };
         } else {
-            score += match code.len() {
+            score += match compact_len {
                 6 => 12,
-                5 | 7 | 8 => 8,
-                _ => 4,
+                5 | 7 | 8 => 10,
+                4 | 9..=12 => 6,
+                _ => 0,
             };
         }
 

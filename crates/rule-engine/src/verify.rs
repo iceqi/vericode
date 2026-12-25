@@ -53,9 +53,9 @@ pub fn verify_rule_against_email(
     }
 
     if let Some(len) = rule.extract.code_length {
-        if !(4..=8).contains(&len) {
+        if !(4..=12).contains(&len) {
             blocking_failure = true;
-            issues.push("Code length must be between 4 and 8".to_string());
+            issues.push("Code length must be between 4 and 12 (or omitted for variable length)".to_string());
         }
     }
 

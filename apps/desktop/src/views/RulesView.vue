@@ -73,8 +73,8 @@ const ruleForm = reactive({
   bodyAnchorsText: '',
   extractPattern: '',
   captureGroup: 1,
-  codeType: 'numeric' as CodeType,
-  codeLength: 6,
+  codeType: 'alphanumeric' as CodeType,
+  codeLength: 0,
   expiresMinutes: 5,
   status: 'enabled' as RuleStatus,
 })
@@ -136,8 +136,8 @@ function openCreateDialog(): void {
   ruleForm.bodyAnchorsText = ''
   ruleForm.extractPattern = ''
   ruleForm.captureGroup = 1
-  ruleForm.codeType = 'numeric'
-  ruleForm.codeLength = 6
+  ruleForm.codeType = 'alphanumeric'
+  ruleForm.codeLength = 0
   ruleForm.expiresMinutes = 5
   ruleForm.status = 'enabled'
   editorVisible.value = true
@@ -154,7 +154,7 @@ function openEditDialog(rule: ParsingRuleSummary): void {
   ruleForm.extractPattern = rule.extract.pattern
   ruleForm.captureGroup = rule.extract.capture_group
   ruleForm.codeType = rule.extract.code_type
-  ruleForm.codeLength = rule.extract.code_length ?? 6
+  ruleForm.codeLength = rule.extract.code_length ?? 0
   ruleForm.expiresMinutes = rule.expiresMinutes ?? 10
   ruleForm.status = rule.status
   editorVisible.value = true
@@ -509,7 +509,7 @@ onMounted(() => {
         </ZFormItem>
 
         <ZFormItem :label="t('rules.fieldExtractPattern')" required>
-          <ZInput v-model="ruleForm.extractPattern" placeholder="验证码为[:：]?\s*(\d{6})" />
+          <ZInput v-model="ruleForm.extractPattern" placeholder="验证码为[:：]?\s*([A-Za-z0-9]{4,12})" />
         </ZFormItem>
 
         <ZRow :gutter="12">
@@ -533,7 +533,7 @@ onMounted(() => {
           </ZCol>
           <ZCol :span="8">
             <ZFormItem :label="t('rules.fieldCodeLength')">
-              <ZInputNumber v-model="ruleForm.codeLength" :min="4" :max="8" style="width: 100%" />
+              <ZInputNumber v-model="ruleForm.codeLength" :min="0" :max="12" style="width: 100%" />
             </ZFormItem>
           </ZCol>
           <ZCol :span="8">

@@ -82,13 +82,15 @@ pub fn parse_ai_rule_json(raw_output: &str) -> VericodeResult<ParsedAiRuleOutput
         ));
     }
 
-    if let Some(len) = extract.code_length {
-        if !(4..=8).contains(&len) {
+    let normalized_length = match extract.code_length {
+        Some(0) | None => None,
+        Some(len) if (4..=12).contains(&len) => Some(len),
+        Some(_) => {
             return Err(VericodeError::Ai(
-                "AI rule JSON 'extract.code_length' must be between 4 and 8".to_string(),
+                "AI rule JSON 'extract.code_length' must be null or between 4 and 12".to_string(),
             ));
         }
-    }
+    };
 
     if !parsed.confidence.is_finite() || !(0.0..=1.0).contains(&parsed.confidence) {
         return Err(VericodeError::Ai(
@@ -110,7 +112,7 @@ pub fn parse_ai_rule_json(raw_output: &str) -> VericodeResult<ParsedAiRuleOutput
             pattern: extract.pattern,
             capture_group: extract.capture_group,
             code_type,
-            code_length: extract.code_length,
+            code_length: normalized_length,
         },
         expires_minutes: parsed.expires_minutes.map(|m| m.clamp(1, 60)),
         confidence: parsed.confidence,

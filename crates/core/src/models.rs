@@ -528,7 +528,7 @@ fn default_capture_group() -> usize {
 }
 
 fn default_code_type() -> CodeType {
-    CodeType::Numeric
+    CodeType::Alphanumeric
 }
 
 /// Executable local parsing rule loaded into the rule engine.

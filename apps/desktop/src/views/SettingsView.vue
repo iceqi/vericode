@@ -320,20 +320,19 @@ onMounted(() => {
           </ZCol>
         </ZRow>
 
-        <ZFormItem>
+        <ZFormItem v-if="hasHardwareNotch">
           <ZSpace :size="10" alignment="center" wrap>
             <ZSwitch
               v-model="configForm.notchHudEnabled"
-              :disabled="!hasHardwareNotch"
               :label="t('settings.fieldNotchHud')"
             />
             <ZTag
-              :type="hasHardwareNotch ? 'success' : 'info'"
+              type="success"
               size="small"
               effect="light"
               round
             >
-              {{ hasHardwareNotch ? t('settings.notchDetected') : t('settings.notchNotDetected') }}
+              {{ t('settings.notchDetected') }}
             </ZTag>
           </ZSpace>
         </ZFormItem>

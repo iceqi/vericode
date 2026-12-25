@@ -22,10 +22,10 @@ OUTPUT JSON SCHEMA (strict):
     "body_anchors": ["stable literal phrase near the code"]
   },
   "extract": {
-    "pattern": "regex with capture group 1 extracting ONLY the 4-8 char OTP code",
+    "pattern": "regex with capture group 1 extracting ONLY the 4-12 char OTP code (digits or alphanumeric)",
     "capture_group": 1,
-    "code_type": "numeric" | "alphanumeric",
-    "code_length": 6
+    "code_type": "alphanumeric",
+    "code_length": null
   },
   "expires_minutes": 5,
   "confidence": 0.95
@@ -34,6 +34,7 @@ OUTPUT JSON SCHEMA (strict):
 CONSTRAINTS:
 - Use standard RE2 / Rust regex syntax (no lookahead/lookbehind or backreferences).
 - Keep match.sender_pattern derived directly from the <sender> value (e.g. escaped email or domain like "security@example\\.com" or "@example\\.com") so it is guaranteed to match the current email.
+- Verification codes may be pure digits, letters+digits (upper/lower case), or hyphen-grouped, and their length may vary across emails from the same service. Prefer flexible extraction such as "([A-Za-z0-9]{4,12})" (or "([A-Za-z0-9-]{4,12})" when hyphenated) with "code_type": "alphanumeric" and "code_length": null instead of over-constraining to "\\d{6}" unless the email format strictly requires a fixed numeric code.
 - The extract.pattern MUST anchor on surrounding context words and MUST NOT be generic like (\d+) or (.+).
 - Avoid matching phone numbers, order numbers, amounts, dates, or years.
 - If the email does NOT contain a verification code, return {"no_otp": true}."#;

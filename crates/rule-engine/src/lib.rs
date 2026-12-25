@@ -501,4 +501,60 @@ mod tests {
             .expect("anchored sender rule should match at runtime");
         assert_eq!(extracted.code, "583921");
     }
+
+    #[test]
+    fn flexible_rules_and_heuristics_handle_variable_length_mixed_alphanumeric_codes() {
+        let rule = LocalParsingRule {
+            id: "r-flex".to_string(),
+            rule_name: "flexible_alnum_otp".to_string(),
+            version: 1,
+            match_cond: vericode_core::RuleMatchCondition {
+                sender_pattern: Some(r"@service\.example\.com".to_string()),
+                subject_pattern: None,
+                body_anchors: vec!["验证码".to_string()],
+            },
+            extract: vericode_core::RuleExtractConfig {
+                pattern: r"验证码(?:为|是)?[:：]?\s*([A-Za-z0-9-]{4,12})".to_string(),
+                capture_group: 1,
+                code_type: CodeType::Alphanumeric,
+                code_length: None,
+            },
+            expires_minutes: Some(10),
+            confidence: 0.94,
+            enabled: true,
+        };
+
+        let samples = [
+            ("5839", "您的验证码为：5839，请勿泄露。"),
+            ("a7k9m2", "本次登录验证码：a7k9m2，5分钟内有效。"),
+            ("AB12-CD34", "安全验证码是 AB12-CD34，请尽快输入。"),
+            ("9F4A7K2B8C", "一次性验证码：9F4A7K2B8C，10分钟有效。"),
+        ];
+
+        for (expected, body) in samples {
+            let email = sample_email("noreply@service.example.com", "安全验证", body);
+            let report = verify_rule_against_email(&rule, &email, None, 10);
+            assert!(report.passed, "failed for {expected}: {:?}", report.issues);
+            assert_eq!(report.extracted_code.as_deref(), Some(expected));
+
+            let extracted = evaluate_rule(&rule, &email, 10)
+                .expect("eval ok")
+                .expect("rule should match");
+            assert_eq!(extracted.code, expected);
+        }
+
+        // Also verify built-in heuristic without any saved rule handles mixed-case & hyphenated OTPs.
+        let engine = RuleEngine::new();
+        for (expected, body) in [
+            ("a7k9m2", "您的登录验证码：a7k9m2，5分钟内有效。"),
+            ("AB12-CD34", "Your verification code: AB12-CD34. Valid for 10 minutes."),
+            ("K9mP2xQ8", "Security verification code: K9mP2xQ8."),
+        ] {
+            let email = sample_email("auth@other.example.com", "Verification", body);
+            let hit = engine
+                .extract(&email, 10)
+                .unwrap_or_else(|| panic!("heuristic missed {expected}"));
+            assert_eq!(hit.code, expected);
+        }
+    }
 }
