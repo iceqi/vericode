@@ -6,12 +6,13 @@ use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use vericode_core::{
     AiConnectionTestInput, AiConnectionTestResult, AiLearningLogEntry, AiLearningStats, AiProvider,
-    AppBootstrapInfo, AppSettings, CreateAiProviderInput, CreateEmailAccountInput, EmailAccount,
-    EmailConnectionTestInput, EmailConnectionTestResult, ErrorEnvelope, LanServerStatus,
-    LearnRuleFromSampleInput, LearnRuleOutcome, NetworkInterfaceInfo, OtpRecord, PairedDevice,
-    PairingSessionInfo, ParsingRuleSummary, ParsingRuleVersion, RuleStatus,
-    RuleVerificationReport, SaveParsingRuleInput, TestParsingRuleInput, UpdateAiProviderInput,
-    UpdateAppSettingsInput, UpdateEmailAccountInput, VericodeError,
+    AppBootstrapInfo, AppSettings, CreateAiProviderInput, CreateEmailAccountInput,
+    CreateTotpAccountInput, EmailAccount, EmailConnectionTestInput, EmailConnectionTestResult,
+    ErrorEnvelope, LanServerStatus, LearnRuleFromSampleInput, LearnRuleOutcome,
+    NetworkInterfaceInfo, OtpRecord, PairedDevice, PairingSessionInfo, ParsingRuleSummary,
+    ParsingRuleVersion, RuleStatus, RuleVerificationReport, SaveParsingRuleInput,
+    TestParsingRuleInput, TotpAccount, UpdateAiProviderInput, UpdateAppSettingsInput,
+    UpdateEmailAccountInput, UpdateTotpAccountInput, VericodeError,
 };
 
 #[derive(Debug, Clone, Deserialize)]
@@ -535,6 +536,74 @@ pub async fn set_device_allow_receive(
 #[tauri::command]
 pub async fn revoke_device(state: State<'_, AppState>, id: String) -> Result<(), ErrorEnvelope> {
     state.revoke_device(&id).await.map_err(ErrorEnvelope::from)
+}
+
+// --- Google Authenticator / TOTP Commands ---
+
+#[tauri::command]
+pub async fn list_totp_accounts(
+    state: State<'_, AppState>,
+) -> Result<Vec<TotpAccount>, ErrorEnvelope> {
+    state
+        .list_totp_accounts()
+        .await
+        .map_err(ErrorEnvelope::from)
+}
+
+#[tauri::command]
+pub async fn create_totp_account(
+    state: State<'_, AppState>,
+    input: CreateTotpAccountInput,
+) -> Result<TotpAccount, ErrorEnvelope> {
+    state
+        .create_totp_account(input)
+        .await
+        .map_err(ErrorEnvelope::from)
+}
+
+#[tauri::command]
+pub async fn update_totp_account(
+    state: State<'_, AppState>,
+    input: UpdateTotpAccountInput,
+) -> Result<TotpAccount, ErrorEnvelope> {
+    state
+        .update_totp_account(input)
+        .await
+        .map_err(ErrorEnvelope::from)
+}
+
+#[tauri::command]
+pub async fn delete_totp_account(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), ErrorEnvelope> {
+    state
+        .delete_totp_account(&id)
+        .await
+        .map_err(ErrorEnvelope::from)
+}
+
+#[tauri::command]
+pub async fn copy_totp_code(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<TotpAccount, ErrorEnvelope> {
+    let account = state
+        .get_totp_account(&id)
+        .await
+        .map_err(ErrorEnvelope::from)?;
+    let code = account.current_code.as_deref().ok_or_else(|| {
+        ErrorEnvelope::from(VericodeError::NotFound(
+            "TOTP secret missing from OS credential storage".to_string(),
+        ))
+    })?;
+    app.clipboard().write_text(code.to_string()).map_err(|err| {
+        ErrorEnvelope::from(VericodeError::Internal(format!(
+            "Failed to write TOTP code to clipboard: {err}"
+        )))
+    })?;
+    Ok(account)
 }
 
 pub fn validate_ping_message(message: &str) -> Result<String, VericodeError> {

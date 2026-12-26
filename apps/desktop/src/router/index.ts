@@ -7,6 +7,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/OtpCenterView.vue'),
   },
   {
+    path: '/totp',
+    name: 'totp',
+    component: () => import('@/views/TotpView.vue'),
+  },
+  {
     path: '/notch',
     name: 'notch',
     meta: { standalone: true },

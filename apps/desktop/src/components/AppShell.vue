@@ -12,6 +12,7 @@ import {
 import {
   BookOpen,
   Cpu,
+  KeyRound,
   Languages,
   Mail,
   Monitor,
@@ -40,6 +41,7 @@ const collapsed = ref(false)
 
 const navItems = computed(() => [
   { path: '/', label: t('nav.otp'), icon: ShieldCheck },
+  { path: '/totp', label: t('nav.totp'), icon: KeyRound },
   { path: '/mailboxes', label: t('nav.mailboxes'), icon: Mail },
   { path: '/ai', label: t('nav.ai'), icon: Cpu },
   { path: '/rules', label: t('nav.rules'), icon: BookOpen },

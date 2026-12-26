@@ -593,3 +593,61 @@ export async function openRepositoryUrl(): Promise<void> {
     window.open(REPOSITORY_URL, '_blank', 'noopener,noreferrer')
   }
 }
+
+export type TotpAlgorithm = 'SHA1' | 'SHA256' | 'SHA512'
+
+export interface TotpAccount {
+  id: string
+  name: string
+  issuer: string
+  accountName: string
+  digits: number
+  periodSecs: number
+  algorithm: TotpAlgorithm
+  hasSecret: boolean
+  currentCode: string | null
+  remainingSecs: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateTotpAccountInput {
+  name: string
+  issuer?: string
+  accountName?: string
+  secret: string
+  digits?: number
+  periodSecs?: number
+  algorithm?: TotpAlgorithm
+}
+
+export interface UpdateTotpAccountInput {
+  id: string
+  name: string
+  issuer?: string
+  accountName?: string
+  secret?: string
+  digits?: number
+  periodSecs?: number
+  algorithm?: TotpAlgorithm
+}
+
+export function listTotpAccounts(): Promise<TotpAccount[]> {
+  return invokeCommand<TotpAccount[]>('list_totp_accounts')
+}
+
+export function createTotpAccount(input: CreateTotpAccountInput): Promise<TotpAccount> {
+  return invokeCommand<TotpAccount>('create_totp_account', { input })
+}
+
+export function updateTotpAccount(input: UpdateTotpAccountInput): Promise<TotpAccount> {
+  return invokeCommand<TotpAccount>('update_totp_account', { input })
+}
+
+export function deleteTotpAccount(id: string): Promise<void> {
+  return invokeCommand<void>('delete_totp_account', { id })
+}
+
+export function copyTotpCode(id: string): Promise<TotpAccount> {
+  return invokeCommand<TotpAccount>('copy_totp_code', { id })
+}

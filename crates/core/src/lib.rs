@@ -1,24 +1,30 @@
 pub mod error;
 pub mod models;
 pub mod protocol;
+pub mod totp;
 
 pub use error::{ErrorEnvelope, Redacted, VericodeError, VericodeResult};
 pub use models::{
     AiConnectionTestInput, AiConnectionTestResult, AiLearningLogEntry, AiLearningStats, AiProvider,
     AiProviderKind, AppBootstrapInfo, AppSettings, CodeType, CreateAiProviderInput,
-    CreateEmailAccountInput, CreateOtpRecordInput, EmailAccount, EmailConnectionTestInput,
-    EmailConnectionTestResult, EmailCursor, EmailProxyMode, EmailSecurityMode, EmailSyncStatus,
-    LanServerStatus,
-    LearnRuleFromSampleInput, LearnRuleOutcome, LocalParsingRule, LogLevel, ModuleHealth,
-    ModuleState, NetworkBindMode, NetworkInterfaceInfo, NormalizedEmail, OtpRecord, OtpSourceType,
-    PairedDevice, PairingSessionInfo, ParsingRuleSummary, ParsingRuleVersion, RuleExtractConfig,
+    CreateEmailAccountInput, CreateOtpRecordInput, CreateTotpAccountInput, EmailAccount,
+    EmailConnectionTestInput, EmailConnectionTestResult, EmailCursor, EmailProxyMode,
+    EmailSecurityMode, EmailSyncStatus, LanServerStatus, LearnRuleFromSampleInput,
+    LearnRuleOutcome, LocalParsingRule, LogLevel, ModuleHealth, ModuleState, NetworkBindMode,
+    NetworkInterfaceInfo, NormalizedEmail, OtpRecord, OtpSourceType, PairedDevice,
+    PairingSessionInfo, ParsingRuleSummary, ParsingRuleVersion, RuleExtractConfig,
     RuleMatchCondition, RuleStatus, RuleVerificationReport, SaveParsingRuleInput,
-    TestParsingRuleInput, UpdateAiProviderInput, UpdateAppSettingsInput, UpdateEmailAccountInput,
+    TestParsingRuleInput, TotpAccount, UpdateAiProviderInput, UpdateAppSettingsInput,
+    UpdateEmailAccountInput, UpdateTotpAccountInput,
 };
 pub use protocol::{
     AckPayload, LanEnvelope, LanErrorPayload, LanMessageType, OtpReceivedPayload,
     PairRequestPayload, PairResponsePayload, UdpDiscoveryBeacon, MAX_CLOCK_DRIFT_SECS,
     MAX_LAN_MESSAGE_BYTES, MDNS_SERVICE_TYPE, PROTOCOL_VERSION, UDP_DISCOVERY_PORT,
+};
+pub use totp::{
+    decode_base32, generate_hotp, generate_totp, normalize_base32_secret, try_parse_otpauth_uri,
+    ParsedTotpUri, TotpAlgorithm,
 };
 
 pub const DEFAULT_LAN_PORT: u16 = 18765;

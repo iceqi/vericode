@@ -6,8 +6,12 @@
 - **状态**：已完成
 - **更新时间**：2026-12-26
 
-## 近期迭代更新（UI 精修与 GitHub Actions 全平台发布）
+## 近期迭代更新（v1.1.0 谷歌安全码 2FA、UI 精修与全平台发布）
 
+- **谷歌安全码 / TOTP 2FA 功能（v1.1.0）**：
+  - `vericode-core` 新增纯 Rust RFC 6238 TOTP / RFC 4226 HOTP 引擎（`crates/core/src/totp.rs`，零额外依赖，支持标准 16 位及任意 8+ 位 Base32 密钥与 `otpauth://totp/...` URI，支持 SHA1/SHA256/SHA512、6/8 位及自定义周期，通过 RFC 6238 官方测试向量校验）。
+  - `vericode-storage` 新增迁移 `0003_totp_accounts.sql` 与 `totp_accounts.rs`，仅在 SQLite 保存账号元数据，原始 Base32 密钥严格存入系统凭证存储（`totp:{id}`），并通过 SQLite 二进制扫描测试验证零明文泄露；动态码在 Rust 端实时生成，密钥不外泄至前端。
+  - 桌面端新增 `list/create/update/delete_totp_account` 与 `copy_totp_code` IPC 命令，侧栏新增「安全码 (2FA)」页面（`TotpView.vue`），支持粘贴 16 位密钥或 `otpauth://` URI 自动解析、实时倒计时进度条、周期翻转自动刷新、搜索筛选与一键复制，并补齐简中/繁中/英文三语国际化。
 - **桌面端 UI 与排版精修**：统一改用组件库原生栅格与控件（`ZRow`/`ZCol`/`ZSpace`/`ZSwitch`）、修正侧栏收起宽度（`88px`）与真实应用 Logo 展示、修复带标题 `ZCard` 误设 `padding="none"` 导致的贴边问题、修正品牌配色中文名称读取与 4 等分布局、移除首页调试卡片、在无刘海平台完全隐藏刘海设置项并精简跨平台文案。
 - **规则引擎与 AI 自学习增强**：修复发件人正则含 `^...$` 锚点或大小写差异导致的误拒（`matches_sender` + 大小写不敏感匹配）；验证码长度范围放宽至 `4..=12` 位且允许 `null`/`0` 不固定长度，全面支持纯数字、大小写混合字母数字与连字符分组验证码（如 `a7k9m2`、`AB12-CD34`、`9F4A7K2B8C`），并引导 AI 优先生成灵活上下文规则。
 - **弹窗防阻断修复与开源仓库入口（v1.0.1）**：
@@ -37,18 +41,17 @@
 
 ## 最终验证结果
 
-所有测试与构建均在 2026-12-25 执行并通过（零编译警告、零错误）：
+所有测试与构建均在 2026-12-26 执行并通过（零编译警告、零错误）：
 
 | 检查项 | 命令 | 结果 |
 |---|---|---|
-| Rust 全量单元测试（除回环端口测试） | `cargo test --workspace --offline --exclude vericode-network-engine` | 通过（43 passed, 0 failed） |
-| 局域网 TLS + WebSocket 真实回环集成测试 | `cargo test -p vericode-network-engine --offline` | 通过（3 passed, 0 failed） |
+| Rust 全量单元测试（含 RFC 6238 TOTP 与零明文密钥扫描） | `cargo test --workspace --offline` | 通过（50 passed, 0 failed） |
 | Rust 桌面二进制编译 | `cargo build --workspace --offline` | 通过（零警告） |
-| 前端单元测试 | `npm --prefix apps/desktop test` | 通过（9 files, 14 passed，含 `MailboxesView` 真实表单提交与全量 3 语言 i18n 编译回归测试） |
-| 前端类型检查与生产构建 | `npm --prefix apps/desktop run build` | 通过（`vue-tsc --noEmit && vite build`，2.64s） |
-| macOS 正式版 `.app` 打包构建 | `npm --prefix apps/desktop run tauri -- build --bundles app -- --offline` | 通过（生成 `target/release/bundle/macos/Vericode.app`，26.86 MiB，含全新圆角盾牌启动图标） |
-| Android 单元测试与 Debug APK 构建 | `ANDROID_HOME=~/Library/Android/sdk JAVA_HOME=/opt/homebrew/opt/openjdk@21 /Users/iceqi/Downloads/gradle-9.9.4/bin/gradle -p apps/android testDebugUnitTest assembleDebug --no-daemon` | 通过（`LanProtocolTest` 5 passed, 0 failed；生成 `apps/android/app/build/outputs/apk/debug/app-debug.apk`，11 MiB） |
-| Windows / Linux 原生安装包构建 | `npm --prefix apps/desktop run tauri:build` | 需在对应 Windows / Linux 目标系统或 CI Runner 上执行（图标与打包元数据已就绪） |
+| 前端单元测试 | `npm --prefix apps/desktop test` | 通过（10 files, 16 passed，含 `totp.test.ts` 与全量 3 语言 i18n 编译回归测试） |
+| 前端类型检查与生产构建 | `npm --prefix apps/desktop run build` | 通过（`vue-tsc --noEmit && vite build`） |
+| macOS 正式版 `.app` 打包构建 | `npm --prefix apps/desktop run tauri -- build --bundles app -- --offline` | 通过（生成 `target/release/bundle/macos/Vericode.app`） |
+| Android 单元测试与 Debug APK 构建 | `ANDROID_HOME=~/Library/Android/sdk JAVA_HOME=/opt/homebrew/opt/openjdk@21 /Users/iceqi/Downloads/gradle-9.9.4/bin/gradle -p apps/android testDebugUnitTest assembleDebug --no-daemon` | 通过（`LanProtocolTest` 5 passed, 0 failed） |
+| GitHub Actions 全平台发布（macOS arm64/x64, Windows x64, Linux x64, Android APK） | `v1.1.0` Release Workflow | 自动构建并发布至 GitHub Releases |
 
 ## 待实机/目标环境确认项
 

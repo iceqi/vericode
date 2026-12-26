@@ -110,6 +110,11 @@ pub fn run() {
             commands::list_paired_devices,
             commands::set_device_allow_receive,
             commands::revoke_device,
+            commands::list_totp_accounts,
+            commands::create_totp_account,
+            commands::update_totp_account,
+            commands::delete_totp_account,
+            commands::copy_totp_code,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Vericode desktop application");

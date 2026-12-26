@@ -6,6 +6,7 @@ pub mod otp_records;
 pub mod parsing_rules;
 pub mod secrets;
 pub mod settings;
+pub mod totp_accounts;
 
 pub use secrets::{InMemorySecretStore, KeyringSecretStore, SecretStore, DEFAULT_KEYRING_SERVICE};
 
@@ -16,10 +17,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use vericode_core::{
     AiLearningLogEntry, AiLearningStats, AiProvider, AppSettings, CreateAiProviderInput,
-    CreateEmailAccountInput, CreateOtpRecordInput, EmailAccount, EmailCursor, EmailSyncStatus,
-    LocalParsingRule, ModuleHealth, ModuleState, OtpRecord, PairedDevice, ParsingRuleSummary,
-    ParsingRuleVersion, Redacted, RuleStatus, SaveParsingRuleInput, UpdateAiProviderInput,
-    UpdateAppSettingsInput, UpdateEmailAccountInput, VericodeError, VericodeResult,
+    CreateEmailAccountInput, CreateOtpRecordInput, CreateTotpAccountInput, EmailAccount,
+    EmailCursor, EmailSyncStatus, LocalParsingRule, ModuleHealth, ModuleState, OtpRecord,
+    PairedDevice, ParsingRuleSummary, ParsingRuleVersion, Redacted, RuleStatus,
+    SaveParsingRuleInput, TotpAccount, UpdateAiProviderInput, UpdateAppSettingsInput,
+    UpdateEmailAccountInput, UpdateTotpAccountInput, VericodeError, VericodeResult,
 };
 
 /// Local SQLite + SQLx storage service paired with an OS credential store.
@@ -400,6 +402,34 @@ impl StorageService {
 
     pub async fn cleanup_expired_delivery_logs(&self, now: DateTime<Utc>) -> VericodeResult<u64> {
         devices::cleanup_expired_delivery_logs(&self.pool, now).await
+    }
+
+    // --- Google Authenticator / TOTP Account Management ---
+
+    pub async fn list_totp_accounts(&self) -> VericodeResult<Vec<TotpAccount>> {
+        totp_accounts::list_totp_accounts(&self.pool, self.secrets.as_ref()).await
+    }
+
+    pub async fn get_totp_account(&self, id: &str) -> VericodeResult<TotpAccount> {
+        totp_accounts::get_totp_account(&self.pool, self.secrets.as_ref(), id).await
+    }
+
+    pub async fn create_totp_account(
+        &self,
+        input: CreateTotpAccountInput,
+    ) -> VericodeResult<TotpAccount> {
+        totp_accounts::create_totp_account(&self.pool, self.secrets.as_ref(), input).await
+    }
+
+    pub async fn update_totp_account(
+        &self,
+        input: UpdateTotpAccountInput,
+    ) -> VericodeResult<TotpAccount> {
+        totp_accounts::update_totp_account(&self.pool, self.secrets.as_ref(), input).await
+    }
+
+    pub async fn delete_totp_account(&self, id: &str) -> VericodeResult<()> {
+        totp_accounts::delete_totp_account(&self.pool, self.secrets.as_ref(), id).await
     }
 }
 
@@ -923,6 +953,7 @@ mod tests {
         let mail_secret = "SUPER_SECRET_IMAP_PASS_998877";
         let ai_secret = "sk-SUPER_SECRET_AI_KEY_554433";
         let raw_device_token = "RAW_DEVICE_TOKEN_NEVER_IN_SQLITE_112233";
+        let totp_secret = "JBSWY3DPEHPK3PXP";
 
         storage
             .create_email_account(CreateEmailAccountInput {
@@ -964,6 +995,21 @@ mod tests {
             .await
             .expect("create device");
 
+        let created_totp = storage
+            .create_totp_account(CreateTotpAccountInput {
+                name: "Google Account".to_string(),
+                issuer: "Google".to_string(),
+                account_name: "audit@gmail.com".to_string(),
+                secret: "jbsw y3dp ehpk 3pxp".to_string(),
+                digits: 6,
+                period_secs: 30,
+                algorithm: vericode_core::TotpAlgorithm::Sha1,
+            })
+            .await
+            .expect("create totp");
+        assert!(created_totp.has_secret);
+        assert_eq!(created_totp.current_code.as_deref().map(str::len), Some(6));
+
         drop(storage);
 
         // Scan the SQLite database file and WAL/SHM sidecars for any plaintext secret leakage.
@@ -983,6 +1029,10 @@ mod tests {
                 assert!(
                     !lossy.contains(raw_device_token),
                     "raw device token leaked into {file_name}"
+                );
+                assert!(
+                    !lossy.contains(totp_secret),
+                    "plaintext TOTP secret leaked into {file_name}"
                 );
             }
         }

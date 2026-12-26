@@ -1,3 +1,5 @@
+use crate::error::Redacted;
+use crate::totp::TotpAlgorithm;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -886,4 +888,98 @@ pub struct LanServerStatus {
     pub udp_discovery_active: bool,
     pub cert_fingerprint: String,
     pub last_error: Option<String>,
+}
+
+/// Safe public view of a Google Authenticator / RFC 6238 TOTP account.
+/// The underlying Base32 secret stays exclusively in OS credential storage and is never returned here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TotpAccount {
+    pub id: String,
+    pub name: String,
+    pub issuer: String,
+    pub account_name: String,
+    pub digits: u8,
+    pub period_secs: u32,
+    pub algorithm: TotpAlgorithm,
+    pub has_secret: bool,
+    pub current_code: Option<String>,
+    pub remaining_secs: u32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Input payload for creating a Google Authenticator / TOTP account.
+/// Accepts either a raw Base32 key (e.g. 16-char Google key) or an `otpauth://totp/...` URI.
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateTotpAccountInput {
+    pub name: String,
+    #[serde(default)]
+    pub issuer: String,
+    #[serde(default)]
+    pub account_name: String,
+    pub secret: String,
+    #[serde(default = "default_totp_digits")]
+    pub digits: u8,
+    #[serde(default = "default_totp_period")]
+    pub period_secs: u32,
+    #[serde(default)]
+    pub algorithm: TotpAlgorithm,
+}
+
+impl fmt::Debug for CreateTotpAccountInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CreateTotpAccountInput")
+            .field("name", &self.name)
+            .field("issuer", &self.issuer)
+            .field("account_name", &self.account_name)
+            .field("secret", &Redacted::new(&self.secret))
+            .field("digits", &self.digits)
+            .field("period_secs", &self.period_secs)
+            .field("algorithm", &self.algorithm)
+            .finish()
+    }
+}
+
+/// Input payload for updating a TOTP account (optional secret rotation).
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateTotpAccountInput {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub issuer: String,
+    #[serde(default)]
+    pub account_name: String,
+    pub secret: Option<String>,
+    #[serde(default = "default_totp_digits")]
+    pub digits: u8,
+    #[serde(default = "default_totp_period")]
+    pub period_secs: u32,
+    #[serde(default)]
+    pub algorithm: TotpAlgorithm,
+}
+
+impl fmt::Debug for UpdateTotpAccountInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("UpdateTotpAccountInput")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("issuer", &self.issuer)
+            .field("account_name", &self.account_name)
+            .field("secret", &self.secret.as_ref().map(|_| "[REDACTED]"))
+            .field("digits", &self.digits)
+            .field("period_secs", &self.period_secs)
+            .field("algorithm", &self.algorithm)
+            .finish()
+    }
+}
+
+fn default_totp_digits() -> u8 {
+    6
+}
+
+fn default_totp_period() -> u32 {
+    30
 }

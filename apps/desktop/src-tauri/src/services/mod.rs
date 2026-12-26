@@ -12,13 +12,14 @@ use chrono::Utc;
 use std::time::Duration;
 use vericode_core::{
     AiConnectionTestInput, AiConnectionTestResult, AiLearningLogEntry, AiLearningStats, AiProvider,
-    AppBootstrapInfo, AppSettings, CreateAiProviderInput, CreateEmailAccountInput, EmailAccount,
-    EmailConnectionTestInput, EmailConnectionTestResult, LanServerStatus, LearnRuleFromSampleInput,
-    LearnRuleOutcome, LocalParsingRule, NetworkInterfaceInfo, NormalizedEmail, OtpRecord,
-    PairedDevice, PairingSessionInfo, ParsingRuleSummary, ParsingRuleVersion, RuleStatus,
-    RuleVerificationReport, SaveParsingRuleInput, TestParsingRuleInput, UpdateAiProviderInput,
-    UpdateAppSettingsInput, UpdateEmailAccountInput, VericodeError, VericodeResult,
-    DEFAULT_LAN_PORT, DEFAULT_OTP_TTL_MINUTES,
+    AppBootstrapInfo, AppSettings, CreateAiProviderInput, CreateEmailAccountInput,
+    CreateTotpAccountInput, EmailAccount, EmailConnectionTestInput, EmailConnectionTestResult,
+    LanServerStatus, LearnRuleFromSampleInput, LearnRuleOutcome, LocalParsingRule,
+    NetworkInterfaceInfo, NormalizedEmail, OtpRecord, PairedDevice, PairingSessionInfo,
+    ParsingRuleSummary, ParsingRuleVersion, RuleStatus, RuleVerificationReport,
+    SaveParsingRuleInput, TestParsingRuleInput, TotpAccount, UpdateAiProviderInput,
+    UpdateAppSettingsInput, UpdateEmailAccountInput, UpdateTotpAccountInput, VericodeError,
+    VericodeResult, DEFAULT_LAN_PORT, DEFAULT_OTP_TTL_MINUTES,
 };
 use vericode_rule_engine::verify_rule_against_email;
 use vericode_storage::StorageService;
@@ -666,6 +667,34 @@ impl AppState {
         self.storage.service().revoke_and_delete_device(id).await?;
         self.device.refresh_paired_count(&self.storage.service()).await;
         Ok(())
+    }
+
+    // --- Google Authenticator / TOTP Management ---
+
+    pub async fn list_totp_accounts(&self) -> VericodeResult<Vec<TotpAccount>> {
+        self.storage.service().list_totp_accounts().await
+    }
+
+    pub async fn get_totp_account(&self, id: &str) -> VericodeResult<TotpAccount> {
+        self.storage.service().get_totp_account(id).await
+    }
+
+    pub async fn create_totp_account(
+        &self,
+        input: CreateTotpAccountInput,
+    ) -> VericodeResult<TotpAccount> {
+        self.storage.service().create_totp_account(input).await
+    }
+
+    pub async fn update_totp_account(
+        &self,
+        input: UpdateTotpAccountInput,
+    ) -> VericodeResult<TotpAccount> {
+        self.storage.service().update_totp_account(input).await
+    }
+
+    pub async fn delete_totp_account(&self, id: &str) -> VericodeResult<()> {
+        self.storage.service().delete_totp_account(id).await
     }
 }
 
