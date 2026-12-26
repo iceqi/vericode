@@ -24,7 +24,7 @@ import {
   type ThemeMode,
   type ThemePresetId,
 } from '@codex-proxy/ui/theme'
-import { BellRing, Monitor, Moon, Sparkles, Sun, Volume2 } from '@lucide/vue'
+import { BellRing, ExternalLink, Monitor, Moon, Sparkles, Sun, Volume2 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type AppLocale, currentAppLocale, currentUiLocale, setAppLocale } from '@/i18n'
@@ -32,9 +32,11 @@ import { normalizeAppError } from '@/services/errors'
 import {
   type LogLevel,
   type NetworkBindMode,
+  openRepositoryUrl,
   playNotificationSound,
   previewNotchHud,
   previewOtpPopup,
+  REPOSITORY_URL,
 } from '@/services/ipc'
 import { notification } from '@/services/notification'
 import { useAppStore } from '@/stores/app'
@@ -216,6 +218,19 @@ async function handlePreviewNotch(): Promise<void> {
       title: t('otp.previewNotch'),
       message: t('otp.previewNotchToast'),
     })
+  }
+  catch (error) {
+    const appError = normalizeAppError(error, t('errors.unknown'))
+    notification.error({
+      title: t('errors.title'),
+      message: `[${appError.code}] ${appError.message}`,
+    })
+  }
+}
+
+async function handleOpenRepository(): Promise<void> {
+  try {
+    await openRepositoryUrl()
   }
   catch (error) {
     const appError = normalizeAppError(error, t('errors.unknown'))
@@ -464,6 +479,17 @@ onMounted(() => {
           </ZDescriptionsItem>
           <ZDescriptionsItem :label="t('settings.fieldServerTime')">
             <span class="vc-mono">{{ appStore.bootstrap?.serverTimeUtc ?? '—' }}</span>
+          </ZDescriptionsItem>
+          <ZDescriptionsItem :label="t('settings.fieldRepository')">
+            <ZButton
+              size="small"
+              text
+              type="primary"
+              :icon="ExternalLink"
+              @click="handleOpenRepository"
+            >
+              {{ REPOSITORY_URL }}
+            </ZButton>
           </ZDescriptionsItem>
         </ZDescriptions>
       </ZCard>

@@ -338,6 +338,8 @@ export default {
     fieldDataDir: '資料儲存位置',
     fieldRuntimeMode: '目前執行模式',
     fieldServerTime: '後端 UTC 時間',
+    fieldRepository: '開源倉庫',
+    repositoryOpen: '開啟 GitHub 倉庫',
     themeResetDone: '已恢復預設主題設定',
   },
   errors: {

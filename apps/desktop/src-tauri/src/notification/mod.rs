@@ -1,5 +1,5 @@
 use chrono::Utc;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager};
@@ -163,6 +163,8 @@ impl NotificationRuntime {
     }
 
     /// Shows the frameless transparent Notch HUD centered at the top edge of the primary display.
+    /// Dispatches onto the main UI thread and uses non-activating ordering so it never steals focus
+    /// or blocks desktop clicks.
     pub fn show_notch_hud(&self, otp: OtpRecord) {
         if !primary_display_has_notch() {
             return;
@@ -176,28 +178,36 @@ impl NotificationRuntime {
             return;
         };
 
-        if let Some(window) = app.get_webview_window(NOTCH_WINDOW_LABEL) {
-            position_notch_window(&window);
-            let _ = window.set_visible_on_all_workspaces(true);
-            let _ = window.show();
-            let _ = app.emit_to(NOTCH_WINDOW_LABEL, EVENT_NOTCH_SHOW, &otp);
-        }
+        let app_clone = app.clone();
+        let otp_clone = otp;
+        let _ = app.run_on_main_thread(move || {
+            if let Some(window) = app_clone.get_webview_window(NOTCH_WINDOW_LABEL) {
+                position_notch_window(&window);
+                show_overlay_non_activating(&window, true);
+                let _ = app_clone.emit_to(NOTCH_WINDOW_LABEL, EVENT_NOTCH_SHOW, &otp_clone);
+            }
+        });
     }
 
-    /// Hides the Notch HUD cleanly.
+    /// Hides the Notch HUD cleanly and restores cursor pass-through on the main UI thread.
     pub fn hide_notch_hud(&self) {
         if let Ok(mut guard) = self.current_notch_otp.write() {
             *guard = None;
         }
         if let Some(app) = self.handle() {
-            let _ = app.emit_to(NOTCH_WINDOW_LABEL, EVENT_NOTCH_HIDE, ());
-            if let Some(window) = app.get_webview_window(NOTCH_WINDOW_LABEL) {
-                let _ = window.hide();
-            }
+            let app_clone = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                let _ = app_clone.emit_to(NOTCH_WINDOW_LABEL, EVENT_NOTCH_HIDE, ());
+                if let Some(window) = app_clone.get_webview_window(NOTCH_WINDOW_LABEL) {
+                    hide_overlay_window(&window);
+                }
+            });
         }
     }
 
     /// Shows the frameless floating OTP popup card in the corner of the primary display.
+    /// Dispatches onto the main UI thread and uses non-activating ordering so it never steals focus
+    /// or blocks clicks elsewhere on the desktop.
     pub fn show_otp_popup(&self, otp: OtpRecord) {
         if let Ok(mut guard) = self.current_popup_otp.write() {
             *guard = Some(otp.clone());
@@ -207,24 +217,30 @@ impl NotificationRuntime {
             return;
         };
 
-        if let Some(window) = app.get_webview_window(POPUP_WINDOW_LABEL) {
-            position_popup_window(&window);
-            let _ = window.set_visible_on_all_workspaces(true);
-            let _ = window.show();
-            let _ = app.emit_to(POPUP_WINDOW_LABEL, EVENT_POPUP_SHOW, &otp);
-        }
+        let app_clone = app.clone();
+        let otp_clone = otp;
+        let _ = app.run_on_main_thread(move || {
+            if let Some(window) = app_clone.get_webview_window(POPUP_WINDOW_LABEL) {
+                position_popup_window(&window);
+                show_overlay_non_activating(&window, false);
+                let _ = app_clone.emit_to(POPUP_WINDOW_LABEL, EVENT_POPUP_SHOW, &otp_clone);
+            }
+        });
     }
 
-    /// Hides the floating OTP popup card cleanly.
+    /// Hides the floating OTP popup card cleanly and restores cursor pass-through on the main UI thread.
     pub fn hide_otp_popup(&self) {
         if let Ok(mut guard) = self.current_popup_otp.write() {
             *guard = None;
         }
         if let Some(app) = self.handle() {
-            let _ = app.emit_to(POPUP_WINDOW_LABEL, EVENT_POPUP_HIDE, ());
-            if let Some(window) = app.get_webview_window(POPUP_WINDOW_LABEL) {
-                let _ = window.hide();
-            }
+            let app_clone = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                let _ = app_clone.emit_to(POPUP_WINDOW_LABEL, EVENT_POPUP_HIDE, ());
+                if let Some(window) = app_clone.get_webview_window(POPUP_WINDOW_LABEL) {
+                    hide_overlay_window(&window);
+                }
+            });
         }
     }
 
@@ -252,8 +268,113 @@ impl NotificationRuntime {
 
     pub fn show_main_window(&self) {
         if let Some(app) = self.handle() {
-            show_main_window(&app);
+            let app_clone = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                show_main_window(&app_clone);
+            });
         }
+    }
+}
+
+static HAS_NOTCH_CACHE: OnceLock<bool> = OnceLock::new();
+
+/// Caches hardware notch detection on the main UI thread at startup so background
+/// Tokio workers never call AppKit `NSScreen` APIs off the main thread.
+pub fn init_notch_detection() {
+    let _ = HAS_NOTCH_CACHE.get_or_init(detect_primary_display_has_notch);
+}
+
+/// Hardens the floating overlay windows (`notch-hud` and `otp-popup`) on startup:
+/// non-focusable, hidden, and cursor-transparent while hidden so they can never
+/// intercept or block clicks anywhere on the desktop.
+pub fn configure_overlay_windows(app: &tauri::App) {
+    for label in [NOTCH_WINDOW_LABEL, POPUP_WINDOW_LABEL] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.set_focusable(false);
+            let _ = window.set_ignore_cursor_events(true);
+            let _ = window.hide();
+        }
+    }
+}
+
+/// Shows an overlay window without stealing key focus or activating the app.
+fn show_overlay_non_activating(window: &tauri::WebviewWindow, is_notch: bool) {
+    let _ = window.set_focusable(false);
+    let _ = window.set_ignore_cursor_events(false);
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(ns_window) = window.ns_window() {
+            macos_order_front_non_activating(ns_window, is_notch);
+            return;
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = is_notch;
+        let _ = window.set_visible_on_all_workspaces(true);
+    }
+
+    let _ = window.show();
+}
+
+/// Hides an overlay window and enables cursor pass-through as an extra safeguard.
+fn hide_overlay_window(window: &tauri::WebviewWindow) {
+    let _ = window.set_ignore_cursor_events(true);
+    let _ = window.hide();
+}
+
+#[cfg(target_os = "macos")]
+fn macos_order_front_non_activating(ns_window: *mut std::ffi::c_void, is_notch: bool) {
+    use std::ffi::{c_char, c_void};
+
+    if ns_window.is_null() {
+        return;
+    }
+
+    #[link(name = "objc")]
+    extern "C" {
+        fn sel_registerName(name: *const c_char) -> *mut c_void;
+        fn objc_msgSend();
+    }
+
+    // NSWindowCollectionBehavior: CanJoinAllSpaces (1<<0) | Stationary (1<<4)
+    // | IgnoresCycle (1<<6) | FullScreenAuxiliary (1<<8)
+    const COLLECTION_BEHAVIOR: usize = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8);
+    // NSStatusWindowLevel = 25 (menu bar / notch), NSFloatingWindowLevel = 3 (corner popup)
+    let window_level: isize = if is_notch { 25 } else { 3 };
+
+    unsafe {
+        let send_usize: unsafe extern "C" fn(*mut c_void, *mut c_void, usize) =
+            std::mem::transmute(objc_msgSend as *const ());
+        let send_isize: unsafe extern "C" fn(*mut c_void, *mut c_void, isize) =
+            std::mem::transmute(objc_msgSend as *const ());
+        let send_bool: unsafe extern "C" fn(*mut c_void, *mut c_void, bool) =
+            std::mem::transmute(objc_msgSend as *const ());
+        let send_void: unsafe extern "C" fn(*mut c_void, *mut c_void) =
+            std::mem::transmute(objc_msgSend as *const ());
+
+        send_usize(
+            ns_window,
+            sel_registerName(c"setCollectionBehavior:".as_ptr()),
+            COLLECTION_BEHAVIOR,
+        );
+        send_isize(
+            ns_window,
+            sel_registerName(c"setLevel:".as_ptr()),
+            window_level,
+        );
+        send_bool(
+            ns_window,
+            sel_registerName(c"setHidesOnDeactivate:".as_ptr()),
+            false,
+        );
+        // Order window front without making it key or activating the application.
+        send_void(
+            ns_window,
+            sel_registerName(c"orderFrontRegardless".as_ptr()),
+        );
     }
 }
 
@@ -261,6 +382,10 @@ impl NotificationRuntime {
 /// Uses AppKit `NSScreen.screens.firstObject.safeAreaInsets.top > 0.0` on macOS 12+;
 /// always returns `false` on Macs without a notch and on Windows/Linux.
 pub fn primary_display_has_notch() -> bool {
+    *HAS_NOTCH_CACHE.get_or_init(detect_primary_display_has_notch)
+}
+
+fn detect_primary_display_has_notch() -> bool {
     #[cfg(target_os = "macos")]
     {
         macos_primary_screen_has_notch()
@@ -499,10 +624,10 @@ pub fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
             "open" => show_main_window(app),
             "hide_overlays" => {
                 if let Some(window) = app.get_webview_window(NOTCH_WINDOW_LABEL) {
-                    let _ = window.hide();
+                    hide_overlay_window(&window);
                 }
                 if let Some(window) = app.get_webview_window(POPUP_WINDOW_LABEL) {
-                    let _ = window.hide();
+                    hide_overlay_window(&window);
                 }
             }
             "quit" => app.exit(0),

@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.vericode.android.AppContainer
@@ -50,6 +51,8 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.random.Random
 
+private const val REPOSITORY_URL = "https://github.com/iceqi/vericode"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VericodeHomeScreen(
@@ -60,6 +63,7 @@ fun VericodeHomeScreen(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val uriHandler = LocalUriHandler.current
 
     val desktops by container.database.pairedDesktopDao().observeAll().collectAsState(initial = emptyList())
     val pendingCount by container.database.pendingOtpDeliveryDao().observePendingCount().collectAsState(initial = 0)
@@ -233,6 +237,43 @@ fun VericodeHomeScreen(
                 }
                 items(recentDeliveries.take(8), key = { it.id }) { delivery ->
                     DeliveryRecordRow(delivery = delivery, desktops = desktops)
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text("开源仓库", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = REPOSITORY_URL,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                runCatching { uriHandler.openUri(REPOSITORY_URL) }
+                                    .onFailure {
+                                        scope.launch { snackbarHostState.showSnackbar("无法打开浏览器") }
+                                    }
+                            },
+                        ) {
+                            Text("打开")
+                        }
+                    }
                 }
             }
 

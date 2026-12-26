@@ -8,7 +8,9 @@ pub mod rules;
 pub mod services;
 pub mod storage;
 
-use notification::{setup_system_tray, MAIN_WINDOW_LABEL};
+use notification::{
+    configure_overlay_windows, init_notch_detection, setup_system_tray, MAIN_WINDOW_LABEL,
+};
 use services::AppState;
 use tauri::{Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -41,6 +43,10 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            // Detect hardware notch and harden overlay windows on the main UI thread at startup.
+            init_notch_detection();
+            configure_overlay_windows(app);
+
             let data_dir = app.path().app_data_dir()?;
             let storage = tauri::async_runtime::block_on(StorageService::connect(&data_dir))
                 .map_err(|err| Box::new(err) as Box<dyn std::error::Error>)?;
@@ -80,6 +86,7 @@ pub fn run() {
             commands::preview_otp_popup,
             commands::play_notification_sound,
             commands::open_main_window,
+            commands::open_repository_url,
             commands::list_ai_providers,
             commands::create_ai_provider,
             commands::update_ai_provider,

@@ -581,3 +581,15 @@ export function setDeviceAllowReceive(id: string, allowReceive: boolean): Promis
 export function revokeDevice(id: string): Promise<void> {
   return invokeCommand<void>('revoke_device', { id })
 }
+
+export const REPOSITORY_URL = 'https://github.com/iceqi/vericode'
+
+export async function openRepositoryUrl(): Promise<void> {
+  if (isDesktopRuntime()) {
+    await invokeCommand<void>('open_repository_url')
+    return
+  }
+  if (typeof window !== 'undefined') {
+    window.open(REPOSITORY_URL, '_blank', 'noopener,noreferrer')
+  }
+}

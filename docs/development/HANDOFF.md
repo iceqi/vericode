@@ -10,6 +10,9 @@
 
 - **桌面端 UI 与排版精修**：统一改用组件库原生栅格与控件（`ZRow`/`ZCol`/`ZSpace`/`ZSwitch`）、修正侧栏收起宽度（`88px`）与真实应用 Logo 展示、修复带标题 `ZCard` 误设 `padding="none"` 导致的贴边问题、修正品牌配色中文名称读取与 4 等分布局、移除首页调试卡片、在无刘海平台完全隐藏刘海设置项并精简跨平台文案。
 - **规则引擎与 AI 自学习增强**：修复发件人正则含 `^...$` 锚点或大小写差异导致的误拒（`matches_sender` + 大小写不敏感匹配）；验证码长度范围放宽至 `4..=12` 位且允许 `null`/`0` 不固定长度，全面支持纯数字、大小写混合字母数字与连字符分组验证码（如 `a7k9m2`、`AB12-CD34`、`9F4A7K2B8C`），并引导 AI 优先生成灵活上下文规则。
+- **弹窗防阻断修复与开源仓库入口（v1.0.1）**：
+  - 将 `otp-popup` 纳入 `capabilities/default.json`，全部浮窗显隐派发回主 UI 线程；启动及隐藏态强制不可抢焦 + 鼠标穿透，展示态 macOS 使用 `orderFrontRegardless` 非激活浮层、Windows 启用 `WS_EX_NOACTIVATE`，并开启 `acceptFirstMouse: true`，彻底解决弹窗影响桌面点击的问题。
+  - 桌面端侧栏底部（中英文切换旁）新增 GitHub 图标按钮并在「系统设置 → 节点运行信息」新增开源仓库链接；Android 首页底部同步增加开源仓库跳转卡片（`https://github.com/iceqi/vericode`）。
 - **GitHub Actions CI & 全平台发布**：
   - 仓库地址：`https://github.com/iceqi/vericode.git`
   - 新增 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)（前端测试构建 + Rust 全 workspace 测试 + Android 单元测试与 APK 构建）。

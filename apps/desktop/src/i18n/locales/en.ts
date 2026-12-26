@@ -338,6 +338,8 @@ export default {
     fieldDataDir: 'Data directory',
     fieldRuntimeMode: 'Runtime mode',
     fieldServerTime: 'Backend UTC time',
+    fieldRepository: 'Repository',
+    repositoryOpen: 'Open GitHub repository',
     themeResetDone: 'Restored default theme settings',
   },
   errors: {

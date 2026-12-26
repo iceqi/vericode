@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for Vericode main window and Notch OTP HUD",
-  "windows": ["main", "notch-hud"],
+  "description": "Default capability for Vericode main window, Notch OTP HUD, and floating OTP popup",
+  "windows": ["main", "notch-hud", "otp-popup"],
   "permissions": [
     "core:default",
     "core:window:allow-show",

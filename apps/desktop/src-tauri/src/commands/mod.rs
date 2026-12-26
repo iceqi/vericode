@@ -276,6 +276,38 @@ pub fn open_main_window(state: State<'_, AppState>) -> Result<(), ErrorEnvelope>
     Ok(())
 }
 
+const REPOSITORY_URL: &str = "https://github.com/iceqi/vericode";
+
+/// Opens the official Vericode GitHub repository in the user's default system browser.
+#[tauri::command]
+pub fn open_repository_url() -> Result<(), ErrorEnvelope> {
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg(REPOSITORY_URL)
+        .spawn();
+
+    #[cfg(target_os = "windows")]
+    let status = {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", REPOSITORY_URL])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+    };
+
+    #[cfg(target_os = "linux")]
+    let status = std::process::Command::new("xdg-open")
+        .arg(REPOSITORY_URL)
+        .spawn();
+
+    status.map(|_| ()).map_err(|err| {
+        ErrorEnvelope::from(VericodeError::Internal(format!(
+            "Failed to open repository URL in browser: {err}"
+        )))
+    })
+}
+
 // --- AI Provider Commands ---
 
 #[tauri::command]

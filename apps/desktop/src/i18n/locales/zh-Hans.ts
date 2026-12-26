@@ -338,6 +338,8 @@ export default {
     fieldDataDir: '数据存储位置',
     fieldRuntimeMode: '当前运行模式',
     fieldServerTime: '后端 UTC 时间',
+    fieldRepository: '开源仓库',
+    repositoryOpen: '打开 GitHub 仓库',
     themeResetDone: '已恢复默认主题设置',
   },
   errors: {
